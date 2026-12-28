@@ -1,11 +1,16 @@
 package com.sprint.cache.repository;
 
 import com.sprint.cache.model.Livro;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
 @Component
 public class LivroSimplesRepository implements LivroRepository {
+
+    @Value("${cache.simulacao.atraso-ms:3000}")
+    private long atrasoSimulacao;
+
     @Override
     @Cacheable("livro")
     public Livro getByIsbn(String isbn) {
@@ -13,13 +18,12 @@ public class LivroSimplesRepository implements LivroRepository {
         return new Livro(isbn, "livro");
     }
 
-
     private void simulaServicoLento() {
         try {
-            long tempo = 3000L;
-            Thread.sleep(tempo);
+            Thread.sleep(atrasoSimulacao);
         } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("A simulação do serviço foi interrompida.", e);
         }
     }
 }
