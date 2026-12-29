@@ -140,7 +140,3 @@ A configuração atual é adequada ao objetivo didático do repositório. Um cen
 ## Conceitos adicionais do Spring Cache
 
 A abstração do Spring também oferece `@CachePut`, `@CacheEvict` e `@Caching`. Essas anotações são conceitos relacionados ao framework, mas não fazem parte do fluxo implementado e demonstrado neste projeto. A implementação atual utiliza `@EnableCaching` e `@Cacheable`.
-
-## Licença
-
-Não foi identificada uma declaração de licença no repositório consultado. Consulte o proprietário antes de reutilizar ou redistribuir o conteúdo.
