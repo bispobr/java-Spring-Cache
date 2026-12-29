@@ -1,117 +1,146 @@
 # Java Spring Cache
 
-Projeto de estudo desenvolvido com Java e Spring Boot para demonstrar o uso de mecanismos de cache da plataforma Spring.
+Projeto didático desenvolvido com Java e Spring Boot para demonstrar a abstração de cache do Spring por meio de consultas de livros identificadas por ISBN.
 
-O foco do projeto é explorar a abstração de cache disponibilizada pelo Spring Framework e compreender como o armazenamento temporário de resultados pode reduzir operações desnecessárias e melhorar o desempenho de aplicações.
+A aplicação evidencia como uma chamada repetida com a mesma chave pode reutilizar o resultado armazenado, evitando a execução novamente da operação simulada.
 
 ## Objetivos
 
-- Demonstrar a configuração de cache no Spring Boot
-- Explorar a abstração `org.springframework.cache`
-- Compreender o funcionamento do cache em métodos da aplicação
-- Praticar testes automatizados relacionados ao projeto
+- Habilitar o mecanismo de cache do Spring em uma aplicação Spring Boot.
+- Demonstrar o uso de `@Cacheable` em uma operação de consulta por ISBN.
+- Comparar consultas que exigem a execução do método com consultas atendidas pelo cache.
+- Verificar por testes automatizados a reutilização de resultados e o isolamento entre ISBNs diferentes.
 
 ## Tecnologias
 
-- Java 21
-- Spring Boot 3.4.5
-- Spring Cache
-- Lombok
-- Maven
-- JUnit 5
-- Mockito
+| Tecnologia | Versão / utilização |
+|---|---|
+| Java | 21 |
+| Spring Boot | 3.4.5 |
+| Spring Cache | Abstração de cache do Spring |
+| Maven Wrapper | 3.3.2 |
+| Maven | 3.9.9, configurado pelo Wrapper |
+| Lombok | Geração de métodos de acesso e construtor |
+| JUnit 5 e Spring Boot Test | Testes automatizados |
 
-## Como executar
+As versões são declaradas nos arquivos `pom.xml` e `.mvn/wrapper/maven-wrapper.properties`.
 
-Clone o repositório:
+## Arquitetura e funcionamento
+
+A aplicação é organizada em componentes simples:
+
+- `CacheApplication`: ponto de entrada do Spring Boot e habilitação do cache com `@EnableCaching`.
+- `repository/LivroRepository`: contrato para consulta de livros por ISBN.
+- `repository/LivroSimplesRepository`: implementação da consulta simulada; o método `getByIsbn` utiliza `@Cacheable("livro")`.
+- `model/Livro`: modelo com ISBN e título.
+
+O cache utilizado é local e em memória, por meio do gerenciador simples auto-configurado pelo Spring Boot (`ConcurrentMapCacheManager`). Não há provedor externo configurado.
+
+### Fluxo resumido
+
+1. A aplicação recebe uma chamada ao método de consulta por ISBN.
+2. O Spring verifica se existe resultado para a chave no cache `livro`.
+3. Se houver resultado, ele é reutilizado e o método não precisa executar novamente.
+4. Se não houver resultado, a operação simulada é executada e seu retorno é armazenado.
+
+## Pré-requisitos
+
+- JDK 21 instalado e disponível no `PATH`.
+- Git para clonar o repositório.
+- Acesso à internet na primeira execução do Maven Wrapper, para obter a distribuição Maven configurada.
+
+Não é necessário instalar Maven separadamente: o projeto inclui Maven Wrapper para Linux/macOS (`mvnw`) e Windows (`mvnw.cmd`).
+
+## Obter o projeto
 
 ```bash
 git clone https://github.com/bispobr/java-Spring-Cache.git
 cd java-Spring-Cache
 ```
 
-Execute a aplicação com Maven:
+## Configuração
+
+A propriedade `cache.simulacao.atraso-ms` controla, em milissegundos, o tempo de espera da operação simulada.
+
+Arquivo: `src/main/resources/application.properties`.
+
+```properties
+cache.simulacao.atraso-ms=3000
+```
+
+O valor padrão versionado é `3000` ms. O repositório não exige credenciais, banco de dados ou serviços externos para a demonstração descrita.
+
+Nos testes, essa propriedade é definida como `0` para evitar esperas reais.
+
+## Executar a aplicação
+
+Em Linux/macOS:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
-## Testes
+No Windows:
 
-Execute os testes automatizados com:
+```bat
+mvnw.cmd spring-boot:run
+```
+
+A demonstração é executada de forma síncrona durante a inicialização da aplicação por um `CommandLineRunner`. Ela realiza seis consultas, repetindo ISBNs para evidenciar o reaproveitamento de resultados.
+
+Para interromper a aplicação, utilize `Ctrl+C` no terminal.
+
+## Executar os testes
+
+Em Linux/macOS:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
-Os testes de cache configuram o atraso da operação simulada como zero. Assim, verificam o comportamento do cache sem aguardar o tempo usado pela demonstração da aplicação.
+No Windows:
 
-## Funcionamento do cache
-
-A aplicação habilita o cache com `@EnableCaching` e utiliza `@Cacheable("livro")` no método de consulta por ISBN.
-
-Como não há um provedor externo de cache configurado, o Spring Boot utiliza o gerenciador simples em memória (`ConcurrentMapCacheManager`). Nesse modo:
-
-- Os dados ficam armazenados localmente no processo da aplicação.
-- As entradas não são compartilhadas entre diferentes instâncias da aplicação.
-- O conteúdo não é persistido; é perdido quando a aplicação é encerrada ou reiniciada.
-- Não há configuração explícita de TTL, limite de tamanho ou política de expiração neste projeto.
-
-Essa configuração é adequada ao objetivo didático do repositório. Ela não representa uma estratégia de cache distribuído ou persistente para ambientes de produção.
-
-## Demonstração executada na inicialização
-
-A aplicação possui um `CommandLineRunner` que realiza consultas demonstrativas de forma síncrona durante a inicialização. A demonstração faz seis chamadas, com repetição de ISBNs para evidenciar o reaproveitamento dos resultados armazenados.
-
-A operação simulada aguarda três segundos por execução efetiva do método. Quando uma consulta é atendida pelo cache, essa espera não é repetida.
-
-O tempo é configurado pela propriedade `cache.simulacao.atraso-ms`, em milissegundos, definida em `src/main/resources/application.properties`. O valor padrão do projeto é `3000`. Os testes sobrescrevem essa propriedade com `0` para evitar esperas reais e manter a execução rápida.
-
-## Conceito de cache
-
-O cache permite armazenar temporariamente resultados de operações que podem ser reutilizados em chamadas posteriores.
-
-Em uma aplicação Spring, a abstração de cache pode ser utilizada para evitar a execução repetida de operações custosas, como consultas a bancos de dados ou chamadas a serviços externos.
-
-Fluxo simplificado:
-
-```text
-Requisição
-    │
-    ▼
-Método da aplicação
-    │
-    ▼
-Existe resultado no cache?
-    │
-    ├── Sim ──► Retorna resultado armazenado
-    │
-    └── Não
-          │
-          ▼
-    Executa operação
-          │
-          ▼
-    Armazena resultado
-          │
-          ▼
-    Retorna resultado
+```bat
+mvnw.cmd test
 ```
 
-## Principais conceitos do Spring Cache
+Os testes automatizados verificam:
 
-A abstração de cache do Spring fornece anotações como:
+- Reutilização do mesmo objeto retornado para consultas repetidas com o mesmo ISBN.
+- Separação dos resultados para ISBNs diferentes e reutilização independente de cada chave.
 
-- `@Cacheable` — utiliza o cache para evitar a execução desnecessária de um método.
-- `@CachePut` — executa o método e atualiza o valor armazenado no cache.
-- `@CacheEvict` — remove entradas do cache.
-- `@Caching` — permite combinar diferentes operações de cache.
-- `@EnableCaching` — habilita o suporte de cache na aplicação.
+O contexto de testes define o atraso simulado como zero e limpa o cache antes de cada teste.
 
-## Observação
+Para executar as verificações do ciclo Maven até a fase `verify`:
 
-Este repositório tem caráter didático e está focado no estudo do mecanismo de cache do Spring Boot.
+```bash
+./mvnw verify
+```
 
-## Status
+## Resultados registrados
 
-Projeto de estudo para prática de implementação e testes de cache utilizando Spring Boot.
+Na validação documentada do projeto:
+
+- **Testes automatizados:** 2 executados, 0 falhas, 0 erros e 0 ignorados.
+- **Build Maven:** `BUILD SUCCESS` na execução de `mvnw verify`.
+- **Demonstração funcional:** seis consultas observadas; o comportamento temporal foi compatível com duas faltas de cache e quatro acertos.
+
+Esses resultados correspondem à execução registrada na validação do projeto; não representam garantia para alterações futuras ou para outros ambientes.
+
+## Limitações
+
+- O cache é local ao processo e não é compartilhado entre instâncias.
+- Os dados não são persistidos e são perdidos quando a aplicação é encerrada.
+- Não há configuração explícita de TTL, tamanho máximo ou política de expiração.
+- A demonstração utiliza uma operação simulada com atraso configurável; não representa integração real com banco de dados ou serviço externo.
+- O projeto não disponibiliza API REST, interface web ou mecanismo de autenticação.
+
+A configuração atual é adequada ao objetivo didático do repositório. Um cenário de produção exigiria avaliação específica de provedor, expiração, capacidade, invalidação e compartilhamento do cache.
+
+## Conceitos adicionais do Spring Cache
+
+A abstração do Spring também oferece `@CachePut`, `@CacheEvict` e `@Caching`. Essas anotações são conceitos relacionados ao framework, mas não fazem parte do fluxo implementado e demonstrado neste projeto. A implementação atual utiliza `@EnableCaching` e `@Cacheable`.
+
+## Licença
+
+Não foi identificada uma declaração de licença no repositório consultado. Consulte o proprietário antes de reutilizar ou redistribuir o conteúdo.
